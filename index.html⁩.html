@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف انطلاق الدوريات للمهام الميدانية - مرور مدينة الرياض</title>
+    <!-- خط Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            margin: 0;
+            padding: 12px;
+        }
+
+        /* حاوية الورقة الرئيسية */
+        .sheet-container {
+            max-width: 1120px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 18px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        /* ألوان الهوية مطابقة للصورة */
+        .bg-header-green {
+            background-color: #1b3c2d;
+        }
+        .bg-section-blue {
+            background-color: #1e4b8a;
+        }
+        .bg-section-green {
+            background-color: #1b5e3c;
+        }
+        .bg-notes-brown {
+            background-color: #7c5220;
+        }
+
+        /* تنسيق الجدول */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 4px 5px;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 12px;
+        }
+
+        .main-table thead th {
+            font-weight: 700;
+        }
+
+        .sub-header th {
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-weight: 700;
+            font-size: 11.5px;
+            padding: 5px 4px;
+        }
+
+        /* حقول الإدخال داخل الجدول */
+        .cell-input, .cell-select, .cell-textarea {
+            width: 100%;
+            border: 1px solid transparent;
+            background: transparent;
+            text-align: center;
+            font-family: 'Cairo', sans-serif;
+            font-size: 12px;
+            color: #0f172a;
+            padding: 3px 2px;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+        }
+
+        .cell-input:focus, .cell-select:focus, .cell-textarea:focus {
+            outline: none;
+            border-color: #1e4b8a;
+            background-color: #eff6ff;
+        }
+
+        .cell-textarea {
+            resize: none;
+            min-height: 36px;
+            line-height: 1.4;
+        }
+
+        /* تنسيق الحالة */
+        .status-ok {
+            color: #166534;
+            font-weight: 700;
+        }
+        .status-maintenance {
+            color: #991b1b;
+            font-weight: 700;
+            background-color: #fef2f2 !important;
+        }
+
+        /* مربع التوقيع داخل الخانة */
+        .sig-box {
+            width: 100%;
+            height: 44px;
+            border: 1px dashed #94a3b8;
+            border-radius: 6px;
+            background-color: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .sig-box:hover {
+            border-color: #1b3c2d;
+            background-color: #f0fdf4;
+        }
+
+        .sig-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .sig-placeholder {
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        /* بطاقات المعلومات العلوية */
+        .info-card {
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 6px 10px;
+            background: #ffffff;
+            text-align: center;
+            flex: 1 1 130px;
+            min-width: 115px;
+        }
+
+        .info-label {
+            font-size: 11px;
+            color: #475569;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .info-input {
+            width: 100%;
+            text-align: center;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #0f172a;
+            border: none;
+            background: transparent;
+            outline: none;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .info-input:focus {
+            background-color: #eff6ff;
+        }
+
+        /* نافذة التوقيع Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        #sigCanvas {
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            touch-action: none;
+            width: 100%;
+            height: 220px;
+            cursor: crosshair;
+        }
+
+        /* شريط الإشعارات */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1b3c2d;
+            color: white;
+            padding: 10px 22px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+            z-index: 2000;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* إخفاء عناصر التحكم عند الطباعة */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm;
+            }
+
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+            }
+
+            .sheet-container {
+                box-shadow: none !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+                border-radius: 0 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .sig-box {
+                border: none !important;
+                background: transparent !important;
+            }
+
+            .sig-placeholder {
+                display: none !important;
+            }
+
+            .cell-input, .cell-select, .cell-textarea, .info-input {
+                border: none !important;
+                background: transparent !important;
+                -webkit-appearance: none;
+                appearance: none;
+            }
+
+            .bg-header-green, .bg-section-blue, .bg-section-green, .bg-notes-brown, .status-maintenance {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .notes-section {
+                page-break-inside: avoid;
+                margin-top: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- شريط الأدوات العلوي (يختفي عند الطباعة) -->
+    <div class="no-print max-w-[1120px] mx-auto mb-3 bg-white p-3 rounded-xl shadow flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <button onclick="addPatrolRow()" class="px-3 py-2 bg-[#1b5e3c] hover:bg-[#14472d] text-white text-xs sm:text-sm font-bold rounded-lg transition shadow-sm flex items-center gap-1">
+                <span>+ إضافة دورية / صف</span>
+            </button>
+            <button onclick="addNoteRow()" class="px-3 py-2 bg-[#7c5220] hover:bg-[#613f18] text-white text-xs sm:text-sm font-bold rounded-lg transition shadow-sm flex items-center gap-1">
+                <span>+ إضافة ملاحظة</span>
+            </button>
+            <button onclick="saveData(true)" class="px-3 py-2 bg-[#1e4b8a] hover:bg-[#163a6b] text-white text-xs sm:text-sm font-bold rounded-lg transition shadow-sm">
+                💾 حفظ البيانات
+            </button>
+            <button onclick="openClearConfirm()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold rounded-lg transition shadow-sm">
+                🗑️ مسح الكل
+            </button>
+        </div>
+        <button onclick="window.print()" class="px-4 py-2 bg-[#1b3c2d] hover:bg-[#12291f] text-white text-xs sm:text-sm font-bold rounded-lg transition shadow flex items-center gap-2">
+            🖨️ طباعة / حفظ PDF
+        </button>
+    </div>
+
+    <!-- ورقة الكشف الرئيسية -->
+    <div class="sheet-container">
+
+        <!-- 1. الترويسة العلوية -->
+        <header class="bg-header-green text-white rounded-2xl py-4 px-5 text-center mb-3">
+            <input type="text" id="headerTitle" class="w-full bg-transparent text-center text-xl sm:text-2xl font-extrabold text-white outline-none border-b border-transparent focus:border-white/40" value="كشف انطلاق الدوريات للمهام الميدانية" oninput="autoSave()">
+            <input type="text" id="headerSubtitle" class="w-full bg-transparent text-center text-xs sm:text-sm font-semibold text-gray-200 mt-1 outline-none border-b border-transparent focus:border-white/40" value="مرور مدينة الرياض" oninput="autoSave()">
+        </header>
+
+        <!-- 2. شريط المعلومات العامة -->
+        <section class="flex flex-wrap gap-2 mb-3">
+            <div class="info-card">
+                <span class="info-label">اليوم</span>
+                <input type="text" id="infoDay" class="info-input" value="الأحد" oninput="syncNotesHeader(); autoSave();">
+            </div>
+            <div class="info-card">
+                <span class="info-label">التاريخ الهجري</span>
+                <input type="text" id="infoDate" class="info-input" value="1448/07/17 هـ" oninput="syncNotesHeader(); autoSave();">
+            </div>
+            <div class="info-card">
+                <span class="info-label">مركز الانطلاق</span>
+                <input type="text" id="infoCenter" class="info-input" value="الطرق الدائرية" oninput="autoSave()">
+            </div>
+            <div class="info-card">
+                <span class="info-label">المنطقة / الفرع</span>
+                <input type="text" id="infoRegion" class="info-input" value="منطقة (ف)" oninput="autoSave()">
+            </div>
+            <div class="info-card">
+                <span class="info-label">الوردية</span>
+                <input type="text" id="infoShift" class="info-input" value="الأولى (5:00 ص - 1:00 م)" oninput="autoSave()">
+            </div>
+            <div class="info-card">
+                <span class="info-label">إجمالي الآليات</span>
+                <input type="text" id="infoTotal" class="info-input" value="مركز: 0 | منطقة: 0" oninput="autoSave()">
+            </div>
+        </section>
+
+        <!-- 3. الجدول الرئيسي (كشف الدوريات) -->
+        <div class="overflow-x-auto mb-5">
+            <table class="main-table" id="patrolTable">
+                <thead>
+                    <tr>
+                        <th rowspan="2" class="bg-section-blue text-white w-8">م</th>
+                        <th colspan="3" class="bg-section-blue text-white py-2">البيانات الأساسية</th>
+                        <th colspan="4" class="bg-section-green text-white py-2">فترة استلام المركبة لمباشرة المهام</th>
+                        <th colspan="4" class="bg-section-blue text-white py-2">فترة تسليم المركبة بعد انتهاء المهام</th>
+                        <th rowspan="2" class="no-print bg-slate-200 text-slate-700 w-10">حذف</th>
+                    </tr>
+                    <tr class="sub-header">
+                        <th class="w-24">نوع المركبة</th>
+                        <th class="w-24">رقم اللوحة</th>
+                        <th class="w-20">قراءة العداد</th>
+                        <th class="w-24">الحالة</th>
+                        <th class="w-20">الوقت</th>
+                        <th class="w-28">المستلم</th>
+                        <th class="w-24">التوقيع</th>
+                        <th class="w-24">الحالة</th>
+                        <th class="w-20">الوقت</th>
+                        <th class="w-28">المستلم</th>
+                        <th class="w-24">التوقيع</th>
+                    </tr>
+                </thead>
+                <tbody id="patrolBody">
+                    <!-- يتم توليد الصفوف ديناميكياً عبر JavaScript -->
+                </tbody>
+            </table>
+            <!-- زر إضافة دورية جديدة أسفل الجدول الأول -->
+            <div class="no-print mt-2 flex justify-start">
+                <button onclick="addPatrolRow()" class="px-4 py-1.5 bg-[#1b5e3c] hover:bg-[#14472d] text-white text-xs sm:text-sm font-bold rounded-lg transition shadow-sm flex items-center gap-1">
+                    <span>+ إضافة دورية جديدة</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. قسم بيان المركبات التي بها ملاحظات -->
+        <section class="notes-section mt-6">
+            <h2 id="notesHeader" class="text-right font-extrabold text-sm sm:text-base mb-2" style="color: #7c5220;">
+                بيان المركبات التي بها ملاحظات (الأحد — 1448/07/17 هـ)
+            </h2>
+            <div class="overflow-x-auto">
+                <table id="notesTable">
+                    <thead>
+                        <tr class="bg-notes-brown text-white">
+                            <th class="w-12 py-2">الترقيم</th>
+                            <th class="w-44 py-2">نوع المركبة (رقم اللوحة)</th>
+                            <th class="py-2">تفاصيل الملاحظة أو العطل</th>
+                            <th class="w-40 py-2">معد الملاحظة</th>
+                            <th class="no-print w-10 py-2 bg-slate-200 text-slate-700">حذف</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notesBody">
+                        <!-- يتم توليد صفوف الملاحظات ديناميكياً -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 5. قسم التوقيعات والاعتماد -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6 pt-3">
+            <!-- اليمين: مسؤول التسليم والاستلام -->
+            <div class="border border-slate-300 rounded-xl p-3 flex items-center justify-between gap-3 bg-slate-50/50">
+                <div class="text-right flex-1">
+                    <div class="font-extrabold text-xs sm:text-sm text-slate-800 mb-1">مسؤول التسليم والاستلام</div>
+                    <input type="text" id="footerOfficerRight" class="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent border-b border-dashed border-slate-300 outline-none focus:border-[#1b3c2d]" value="جندي/ راكان المطيري" oninput="autoSave()">
+                </div>
+                <div class="w-32">
+                    <div class="sig-box" onclick="openSignatureModal('footerRight')" id="sig-footerRight">
+                        <span class="sig-placeholder">اضغط للتوقيع</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- اليسار: الإشراف والاعتماد -->
+            <div class="border border-slate-300 rounded-xl p-3 flex items-center justify-between gap-3 bg-slate-50/50">
+                <div class="text-right flex-1">
+                    <div class="font-extrabold text-xs sm:text-sm text-slate-800 mb-1">الإشراف والاعتماد</div>
+                    <input type="text" id="footerOfficerLeft" class="w-full text-xs sm:text-sm font-semibold text-slate-700 bg-transparent border-b border-dashed border-slate-300 outline-none focus:border-[#1b3c2d]" value="ملازم/ طلال منصور القحطاني" oninput="autoSave()">
+                </div>
+                <div class="w-32">
+                    <div class="sig-box" onclick="openSignatureModal('footerLeft')" id="sig-footerLeft">
+                        <span class="sig-placeholder">اضغط للتوقيع</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- نافذة التوقيع الإلكتروني (Modal) -->
+    <div class="modal-overlay no-print" id="sigModal">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-extrabold text-base text-[#1b3c2d]">التوقيع الإلكتروني</h3>
+                <button onclick="closeSignatureModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none">&times;</button>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">وقّع بإصبعك أو بالماوس داخل المربع أدناه:</p>
+            <canvas id="sigCanvas"></canvas>
+            <div class="flex items-center justify-between gap-2 mt-4">
+                <button onclick="clearCanvas()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-lg transition">
+                    مسح التوقيع
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="closeSignatureModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg transition">
+                        إلغاء
+                    </button>
+                    <button onclick="saveSignature()" class="px-5 py-2 bg-[#1b5e3c] hover:bg-[#14472d] text-white font-bold text-xs rounded-lg transition shadow">
+                        حفظ التوقيع
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد المسح (بديل آمن لـ confirm) -->
+    <div class="modal-overlay no-print" id="clearConfirmModal">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 text-center">
+            <h3 class="font-extrabold text-base text-red-600 mb-2">تأكيد مسح البيانات</h3>
+            <p class="text-xs text-slate-600 mb-4">هل أنت متأكد من مسح جميع البيانات والتوقيعات وإعادة الكشف إلى الحالة الافتراضية؟</p>
+            <div class="flex justify-center gap-2">
+                <button onclick="closeClearConfirm()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-lg transition">
+                    إلغاء
+                </button>
+                <button onclick="confirmClearAll()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-lg transition">
+                    نعم، امسح الكل
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار منبثق (Toast) -->
+    <div id="toast" class="no-print">تم حفظ البيانات بنجاح</div>
+
+    <script>
+        const STORAGE_KEY = 'patrol_dispatch_sheet_v1';
+
+        // بيانات التوقيعات المحفوظة
+        let signatures = {};
+        let currentSigTarget = null;
+
+        // بيانات الصفوف الافتراضية
+        function getDefaultPatrolRows() {
+            return Array.from({ length: 13 }, () => ({
+                vehicleType: '',
+                plateNumber: '',
+                odometer: '',
+                startStatus: 'سليمة',
+                startTime: '',
+                startReceiver: '',
+                endStatus: 'سليمة',
+                endTime: '',
+                endReceiver: ''
+            }));
+        }
+
+        function getDefaultNotesRows() {
+            return Array.from({ length: 3 }, () => ({
+                vehicle: '',
+                details: '',
+                author: ''
+            }));
+        }
+
+        let patrolRows = getDefaultPatrolRows();
+        let noteRows = getDefaultNotesRows();
+
+        // إظهار رسالة Toast
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+
+        // تحديث عنوان قسم الملاحظات باليوم والتاريخ
+        function syncNotesHeader() {
+            const day = document.getElementById('infoDay').value.trim();
+            const date = document.getElementById('infoDate').value.trim();
+            document.getElementById('notesHeader').textContent = `بيان المركبات التي بها ملاحظات (${day} — ${date})`;
+        }
+
+        // رسم جدول الدوريات
+        function renderPatrolTable() {
+            const tbody = document.getElementById('patrolBody');
+            tbody.innerHTML = '';
+
+            patrolRows.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                const startSig = signatures[`p_start_${index}`];
+                const endSig = signatures[`p_end_${index}`];
+
+                tr.innerHTML = `
+                    <td class="font-bold text-slate-700 bg-slate-50">${index + 1}</td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.vehicleType)}" placeholder="ترافيرس" oninput="updatePatrol(${index}, 'vehicleType', this.value)"></td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.plateNumber)}" placeholder="ر ق ل 1234" oninput="updatePatrol(${index}, 'plateNumber', this.value)"></td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.odometer)}" placeholder="0" oninput="updatePatrol(${index}, 'odometer', this.value)"></td>
+                    <td class="${row.startStatus === 'تحتاج صيانة' ? 'status-maintenance' : ''}">
+                        <select class="cell-select ${row.startStatus === 'تحتاج صيانة' ? 'status-maintenance' : 'status-ok'}" onchange="updatePatrol(${index}, 'startStatus', this.value); renderPatrolTable();">
+                            <option value="سليمة" ${row.startStatus === 'سليمة' ? 'selected' : ''}>سليمة</option>
+                            <option value="تحتاج صيانة" ${row.startStatus === 'تحتاج صيانة' ? 'selected' : ''}>تحتاج صيانة</option>
+                        </select>
+                    </td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.startTime)}" placeholder="5:00 ص" oninput="updatePatrol(${index}, 'startTime', this.value)"></td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.startReceiver)}" placeholder="الرتبة / الاسم" oninput="updatePatrol(${index}, 'startReceiver', this.value)"></td>
+                    <td>
+                        <div class="sig-box" onclick="openSignatureModal('p_start_${index}')">
+                            ${startSig ? `<img src="${startSig}" alt="توقيع">` : `<span class="sig-placeholder">توقيع</span>`}
+                        </div>
+                    </td>
+                    <td class="${row.endStatus === 'تحتاج صيانة' ? 'status-maintenance' : ''}">
+                        <select class="cell-select ${row.endStatus === 'تحتاج صيانة' ? 'status-maintenance' : 'status-ok'}" onchange="updatePatrol(${index}, 'endStatus', this.value); renderPatrolTable();">
+                            <option value="سليمة" ${row.endStatus === 'سليمة' ? 'selected' : ''}>سليمة</option>
+                            <option value="تحتاج صيانة" ${row.endStatus === 'تحتاج صيانة' ? 'selected' : ''}>تحتاج صيانة</option>
+                        </select>
+                    </td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.endTime)}" placeholder="1:00 م" oninput="updatePatrol(${index}, 'endTime', this.value)"></td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.endReceiver)}" placeholder="الرتبة / الاسم" oninput="updatePatrol(${index}, 'endReceiver', this.value)"></td>
+                    <td>
+                        <div class="sig-box" onclick="openSignatureModal('p_end_${index}')">
+                            ${endSig ? `<img src="${endSig}" alt="توقيع">` : `<span class="sig-placeholder">توقيع</span>`}
+                        </div>
+                    </td>
+                    <td class="no-print">
+                        <button onclick="deletePatrolRow(${index})" class="text-red-500 hover:text-red-700 font-bold text-sm px-1" title="حذف الصف">&times;</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // رسم جدول الملاحظات
+        function renderNotesTable() {
+            const tbody = document.getElementById('notesBody');
+            tbody.innerHTML = '';
+
+            noteRows.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="font-bold text-slate-700 bg-slate-50">${index + 1}</td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.vehicle)}" placeholder="مثال: ترافيرس (ر ق ل 1234)" oninput="updateNote(${index}, 'vehicle', this.value)"></td>
+                    <td><textarea class="cell-textarea text-right" placeholder="اكتب تفاصيل الملاحظة أو العطل..." oninput="updateNote(${index}, 'details', this.value)">${escapeHtml(row.details)}</textarea></td>
+                    <td><input type="text" class="cell-input" value="${escapeHtml(row.author)}" placeholder="الرتبة / الاسم" oninput="updateNote(${index}, 'author', this.value)"></td>
+                    <td class="no-print">
+                        <button onclick="deleteNoteRow(${index})" class="text-red-500 hover:text-red-700 font-bold text-sm px-1" title="حذف الملاحظة">&times;</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // تحديث تواقيع التذييل
+        function renderFooterSignatures() {
+            ['footerRight', 'footerLeft'].forEach(key => {
+                const el = document.getElementById(`sig-${key}`);
+                if (el) {
+                    el.innerHTML = signatures[key]
+                        ? `<img src="${signatures[key]}" alt="توقيع">`
+                        : `<span class="sig-placeholder">اضغط للتوقيع</span>`;
+                }
+            });
+        }
+
+        // تحديث البيانات
+        function updatePatrol(index, field, value) {
+            patrolRows[index][field] = value;
+            autoSave();
+        }
+
+        function updateNote(index, field, value) {
+            noteRows[index][field] = value;
+            autoSave();
+        }
+
+        // إضافة / حذف صفوف
+        function addPatrolRow() {
+            patrolRows.push({
+                vehicleType: '',
+                plateNumber: '',
+                odometer: '',
+                startStatus: 'سليمة',
+                startTime: '',
+                startReceiver: '',
+                endStatus: 'سليمة',
+                endTime: '',
+                endReceiver: ''
+            });
+            renderPatrolTable();
+            autoSave();
+            showToast('تمت إضافة صف دورية جديد');
+        }
+
+        function deletePatrolRow(index) {
+            if (patrolRows.length <= 1) {
+                showToast('يجب أن يبقى صف واحد على الأقل');
+                return;
+            }
+            patrolRows.splice(index, 1);
+            // إعادة ترتيب التوقيعات بعد الحذف
+            const newSigs = {};
+            Object.keys(signatures).forEach(k => {
+                if (k.startsWith('p_start_') || k.startsWith('p_end_')) {
+                    const parts = k.split('_');
+                    const type = parts[1];
+                    const idx = parseInt(parts[2], 10);
+                    if (idx < index) newSigs[k] = signatures[k];
+                    else if (idx > index) newSigs[`p_${type}_${idx - 1}`] = signatures[k];
+                } else {
+                    newSigs[k] = signatures[k];
+                }
+            });
+            signatures = newSigs;
+            renderPatrolTable();
+            autoSave();
+        }
+
+        function addNoteRow() {
+            noteRows.push({ vehicle: '', details: '', author: '' });
+            renderNotesTable();
+            autoSave();
+            showToast('تمت إضافة صف ملاحظة جديد');
+        }
+
+        function deleteNoteRow(index) {
+            if (noteRows.length <= 1) {
+                noteRows[0] = { vehicle: '', details: '', author: '' };
+            } else {
+                noteRows.splice(index, 1);
+            }
+            renderNotesTable();
+            autoSave();
+        }
+
+        // الحفظ والاسترجاع من LocalStorage
+        let saveTimer = null;
+        function autoSave() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => saveData(false), 300);
+        }
+
+        function saveData(notify = false) {
+            try {
+                const payload = {
+                    headerTitle: document.getElementById('headerTitle').value,
+                    headerSubtitle: document.getElementById('headerSubtitle').value,
+                    infoDay: document.getElementById('infoDay').value,
+                    infoDate: document.getElementById('infoDate').value,
+                    infoCenter: document.getElementById('infoCenter').value,
+                    infoRegion: document.getElementById('infoRegion').value,
+                    infoShift: document.getElementById('infoShift').value,
+                    infoTotal: document.getElementById('infoTotal').value,
+                    footerOfficerRight: document.getElementById('footerOfficerRight').value,
+                    footerOfficerLeft: document.getElementById('footerOfficerLeft').value,
+                    patrolRows,
+                    noteRows,
+                    signatures
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                if (notify) showToast('تم حفظ جميع البيانات تلقائياً في المتصفح ✓');
+            } catch (e) {
+                console.error('Error saving data:', e);
+            }
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (data.headerTitle !== undefined) document.getElementById('headerTitle').value = data.headerTitle;
+                if (data.headerSubtitle !== undefined) document.getElementById('headerSubtitle').value = data.headerSubtitle;
+                if (data.infoDay !== undefined) document.getElementById('infoDay').value = data.infoDay;
+                if (data.infoDate !== undefined) document.getElementById('infoDate').value = data.infoDate;
+                if (data.infoCenter !== undefined) document.getElementById('infoCenter').value = data.infoCenter;
+                if (data.infoRegion !== undefined) document.getElementById('infoRegion').value = data.infoRegion;
+                if (data.infoShift !== undefined) document.getElementById('infoShift').value = data.infoShift;
+                if (data.infoTotal !== undefined) document.getElementById('infoTotal').value = data.infoTotal;
+                if (data.footerOfficerRight !== undefined) document.getElementById('footerOfficerRight').value = data.footerOfficerRight;
+                if (data.footerOfficerLeft !== undefined) document.getElementById('footerOfficerLeft').value = data.footerOfficerLeft;
+                if (Array.isArray(data.patrolRows) && data.patrolRows.length) patrolRows = data.patrolRows;
+                if (Array.isArray(data.noteRows) && data.noteRows.length) noteRows = data.noteRows;
+                if (data.signatures && typeof data.signatures === 'object') signatures = data.signatures;
+            } catch (e) {
+                console.error('Error loading data:', e);
+            }
+        }
+
+        // نافذة تأكيد مسح الكل
+        function openClearConfirm() {
+            document.getElementById('clearConfirmModal').classList.add('active');
+        }
+        function closeClearConfirm() {
+            document.getElementById('clearConfirmModal').classList.remove('active');
+        }
+        function confirmClearAll() {
+            localStorage.removeItem(STORAGE_KEY);
+            signatures = {};
+            patrolRows = getDefaultPatrolRows();
+            noteRows = getDefaultNotesRows();
+            renderPatrolTable();
+            renderNotesTable();
+            renderFooterSignatures();
+            closeClearConfirm();
+            showToast('تم مسح جميع البيانات وإعادة التعيين');
+        }
+
+        // --- نظام التوقيع الإلكتروني (Canvas) ---
+        const canvas = document.getElementById('sigCanvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#0f3057';
+        }
+
+        function openSignatureModal(targetKey) {
+            currentSigTarget = targetKey;
+            document.getElementById('sigModal').classList.add('active');
+            setTimeout(() => {
+                resizeCanvas();
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }, 50);
+        }
+
+        function closeSignatureModal() {
+            document.getElementById('sigModal').classList.remove('active');
+            currentSigTarget = null;
+        }
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function startDraw(e) {
+            e.preventDefault();
+            isDrawing = true;
+            const pos = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const pos = getPos(e);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+        }
+
+        function endDraw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            isDrawing = false;
+            ctx.closePath();
+        }
+
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('mouseleave', endDraw);
+
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', draw, { passive: false });
+        canvas.addEventListener('touchend', endDraw, { passive: false });
+
+        function saveSignature() {
+            if (!currentSigTarget) return;
+            const dataUrl = canvas.toDataURL('image/png');
+            signatures[currentSigTarget] = dataUrl;
+            renderPatrolTable();
+            renderFooterSignatures();
+            autoSave();
+            closeSignatureModal();
+            showToast('تم حفظ التوقيع');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // التشغيل عند تحميل الصفحة
+        window.onload = function () {
+            loadData();
+            syncNotesHeader();
+            renderPatrolTable();
+            renderNotesTable();
+            renderFooterSignatures();
+        };
+    </script>
+</body>
+</html>
